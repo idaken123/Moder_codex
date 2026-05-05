@@ -1,0 +1,260 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Math Modeling Agent</title>
+  <style>
+    :root {
+      --ink: #1b1a17;
+      --muted: #6b6258;
+      --paper: #f6efe1;
+      --card: rgba(255, 252, 244, .88);
+      --line: #dacdb8;
+      --brand: #0e5e5a;
+      --brand-2: #b45a2c;
+      --good: #2d7d46;
+      --bad: #b73232;
+      --shadow: 0 24px 70px rgba(54, 42, 24, .16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Iowan Old Style", "Palatino Linotype", Cambria, Georgia, serif;
+      background:
+        radial-gradient(circle at 8% 5%, rgba(14, 94, 90, .18), transparent 28rem),
+        radial-gradient(circle at 92% 12%, rgba(180, 90, 44, .16), transparent 22rem),
+        linear-gradient(135deg, #fbf5e8 0%, #efe1c8 100%);
+      min-height: 100vh;
+    }
+    header {
+      padding: 28px clamp(18px, 4vw, 46px) 10px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 58px); letter-spacing: -.05em; line-height: .95; }
+    .tagline { color: var(--muted); max-width: 560px; font-size: 16px; }
+    main { display: grid; grid-template-columns: 360px 1fr; gap: 18px; padding: 18px clamp(18px, 4vw, 46px) 42px; }
+    section, .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+    .sidebar { padding: 18px; align-self: start; position: sticky; top: 18px; }
+    .content { padding: 18px; min-width: 0; }
+    h2 { margin: 0 0 14px; font-size: 22px; letter-spacing: -.02em; }
+    h3 { margin: 18px 0 10px; font-size: 16px; text-transform: uppercase; letter-spacing: .08em; color: var(--brand); }
+    label { display: block; color: var(--muted); font-size: 13px; margin: 10px 0 5px; }
+    input, select, textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 16px; padding: 11px 12px;
+      background: rgba(255,255,255,.66); color: var(--ink); font: inherit;
+    }
+    textarea { min-height: 140px; resize: vertical; font-family: Consolas, "Courier New", monospace; font-size: 13px; }
+    button, .button {
+      border: 0; border-radius: 999px; padding: 10px 15px; color: #fff; background: var(--brand);
+      cursor: pointer; font: 700 14px/1 Cambria, Georgia, serif; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+    }
+    button.secondary { background: #715f4b; }
+    button.warn { background: var(--brand-2); }
+    button.ghost { background: transparent; color: var(--brand); border: 1px solid var(--line); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .row { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+    .workflow-list { display: grid; gap: 10px; margin-top: 14px; }
+    .workflow-card { padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.45); cursor: pointer; }
+    .workflow-card.active { outline: 3px solid rgba(14, 94, 90, .22); }
+    .workflow-card strong { display: block; }
+    .status { font-size: 12px; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 14px; align-items: start; }
+    .steps { display: grid; gap: 8px; }
+    .step { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.48); }
+    .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #d8c8ae; color: #4f412f; font-weight: 700; }
+    .completed .dot { background: var(--good); color: white; }
+    .running .dot { background: var(--brand-2); color: white; animation: pulse 1.2s infinite; }
+    .failed .dot { background: var(--bad); color: white; }
+    .waiting_checkpoint .dot { background: #d99d2b; color: white; }
+    @keyframes pulse { 50% { transform: scale(1.12); } }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: Consolas, "Courier New", monospace; font-size: 12px; }
+    .logbox, .preview { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 18px; padding: 12px; background: rgba(36, 31, 24, .92); color: #f7ead4; }
+    .preview { background: rgba(255,255,255,.56); color: var(--ink); max-height: 520px; }
+    .files { max-height: 260px; overflow: auto; display: grid; gap: 6px; }
+    .file { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; cursor: pointer; background: rgba(255,255,255,.46); font-size: 13px; }
+    .checkpoint { border: 2px solid rgba(180, 90, 44, .35); background: rgba(255, 242, 215, .85); padding: 14px; border-radius: 22px; margin-bottom: 14px; }
+    .split { display: grid; grid-template-columns: 260px 1fr; gap: 12px; }
+    .small { font-size: 12px; color: var(--muted); }
+    @media (max-width: 980px) { main, .grid, .split { grid-template-columns: 1fr; } .sidebar { position: static; } header { display: block; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Math Modeling<br>Agent</h1>
+      <p class="tagline">模板化流水线、Skill 专家分工、本地工作区、人工检查点与可执行验证。</p>
+    </div>
+    <div class="row">
+      <button class="ghost" onclick="refreshAll()">刷新</button>
+      <a class="button" id="exportLink" href="#" style="display:none">导出 ZIP</a>
+    </div>
+  </header>
+  <main>
+    <section class="sidebar">
+      <h2>创建任务</h2>
+      <label>模板</label>
+      <select id="template"></select>
+      <label>任务标题</label>
+      <input id="title" placeholder="例如：2026 国赛 A 题" />
+      <label>用户要求 / 参数 JSON（可选）</label>
+      <textarea id="params" placeholder='{"language":"zh", "notes":"优先稳健模型"}'></textarea>
+      <div class="row" style="margin-top:12px"><button onclick="createWorkflow()">创建 Workflow</button></div>
+      <h3>Workflow</h3>
+      <div id="workflowList" class="workflow-list"></div>
+    </section>
+
+    <section class="content">
+      <div id="empty">请选择或创建一个 workflow。</div>
+      <div id="detail" style="display:none">
+        <div class="row" style="justify-content:space-between">
+          <div><h2 id="wfTitle"></h2><div id="wfMeta" class="small"></div></div>
+          <div class="row">
+            <button onclick="startWorkflow()">启动/继续</button>
+            <button class="secondary" onclick="compilePaper()">编译论文</button>
+            <button class="secondary" onclick="runScript()">运行代码</button>
+          </div>
+        </div>
+        <div id="checkpointBox"></div>
+        <div class="grid">
+          <div>
+            <h3>步骤</h3>
+            <div id="steps" class="steps"></div>
+            <h3>实时日志</h3>
+            <div class="logbox"><pre id="logs"></pre></div>
+          </div>
+          <div>
+            <h3>上传材料</h3>
+            <input id="upload" type="file" multiple />
+            <div class="row" style="margin-top:8px"><button class="secondary" onclick="uploadFiles()">上传到 user_data</button></div>
+            <h3>工作区文件</h3>
+            <div class="split">
+              <div class="files" id="files"></div>
+              <div>
+                <div class="row" style="margin-bottom:8px">
+                  <input id="filePath" placeholder="选择文件或输入新路径" />
+                  <button class="secondary" onclick="saveFile()">保存</button>
+                </div>
+                <textarea id="editor" style="min-height:320px"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+<script>
+let templates = [];
+let workflows = [];
+let current = null;
+let ws = null;
+let lastLogId = 0;
+
+async function api(path, opts={}) {
+  const res = await fetch(path, {headers: {'Content-Type': 'application/json'}, ...opts});
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+function safeJson(text) { if (!text.trim()) return {}; try { return JSON.parse(text); } catch { alert('参数 JSON 格式错误'); throw new Error('bad json'); } }
+async function init() { await loadTemplates(); await loadWorkflows(); }
+async function loadTemplates() {
+  templates = await api('/api/templates');
+  document.getElementById('template').innerHTML = templates.map(t => `<option value="${t.template_id}">${t.display_name}</option>`).join('');
+}
+async function loadWorkflows() {
+  workflows = await api('/api/workflows');
+  const box = document.getElementById('workflowList');
+  box.innerHTML = workflows.map(w => `<div class="workflow-card ${current===w.id?'active':''}" onclick="selectWorkflow('${w.id}')"><strong>${escapeHtml(w.title)}</strong><span class="status">${w.template} · ${w.status}</span></div>`).join('') || '<div class="small">暂无任务</div>';
+}
+async function createWorkflow() {
+  const payload = {template: template.value, title: title.value || '未命名数学建模任务', params: safeJson(params.value)};
+  const wf = await api('/api/workflows', {method:'POST', body: JSON.stringify(payload)});
+  current = wf.id; await refreshAll();
+}
+async function selectWorkflow(id) { current = id; lastLogId = 0; document.getElementById('logs').textContent=''; connectWs(); await refreshAll(); }
+async function refreshAll() { await loadWorkflows(); if (current) { await loadDetail(); await loadFiles(); await loadLogs(); } }
+async function loadDetail() {
+  const data = await api(`/api/workflows/${current}`);
+  document.getElementById('empty').style.display='none'; document.getElementById('detail').style.display='block';
+  document.getElementById('wfTitle').textContent = data.workflow.title;
+  document.getElementById('wfMeta').textContent = `${data.workflow.id} · ${data.workflow.template} · ${data.workflow.status}`;
+  document.getElementById('exportLink').style.display='inline-flex'; document.getElementById('exportLink').href=`/api/workflows/${current}/export`;
+  document.getElementById('steps').innerHTML = data.steps.map((s,i)=>`<div class="step ${s.status}"><div class="dot">${i+1}</div><div><strong>${s.display_name}</strong><div class="small">${s.skill_name} · ${s.status}</div></div><button class="ghost" onclick="rerunStep('${s.skill_name}')">重跑</button></div>`).join('');
+  renderCheckpoint(data.checkpoint);
+}
+function renderCheckpoint(cp) {
+  const box = document.getElementById('checkpointBox');
+  if (!cp) { box.innerHTML=''; return; }
+  const content = cp.data && cp.data.content ? cp.data.content : '';
+  box.innerHTML = `<div class="checkpoint"><h2>等待人工检查点：${cp.step_name}</h2><div class="small">类型：${cp.checkpoint_type}</div><div class="preview"><pre>${escapeHtml(content)}</pre></div><label>反馈（选择反馈重跑时使用）</label><textarea id="feedback"></textarea><div class="row"><button onclick="resolveCp('approve')">批准并继续</button><button class="warn" onclick="resolveCp('feedback')">提交反馈并重跑</button><button class="secondary" onclick="resolveCp('stop')">暂停</button></div></div>`;
+}
+async function startWorkflow() { await api(`/api/workflows/${current}/start`, {method:'POST'}); setTimeout(refreshAll, 800); }
+async function rerunStep(skill) { await api(`/api/workflows/${current}/steps/${skill}/rerun`, {method:'POST'}); setTimeout(refreshAll, 800); }
+async function resolveCp(action) {
+  const feedback = document.getElementById('feedback')?.value || '';
+  await api(`/api/workflows/${current}/checkpoints/resolve`, {method:'POST', body: JSON.stringify({action, feedback, continue_workflow:true})});
+  setTimeout(refreshAll, 900);
+}
+async function loadLogs() {
+  const logs = await api(`/api/workflows/${current}/logs?after_id=${lastLogId}&limit=300`);
+  appendLogs(logs);
+}
+function appendLogs(logs) {
+  const el = document.getElementById('logs');
+  for (const l of logs) { lastLogId = Math.max(lastLogId, l.id); el.textContent += `[${l.level}] ${l.step_name||'-'}: ${l.message}\n`; }
+  el.parentElement.scrollTop = el.parentElement.scrollHeight;
+}
+function connectWs() {
+  if (ws) ws.close();
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/${current}`);
+  ws.onmessage = ev => { const msg = JSON.parse(ev.data); if (msg.type==='log') appendLogs([msg.data]); };
+}
+async function loadFiles() {
+  const files = await api(`/api/workflows/${current}/artifacts`);
+  document.getElementById('files').innerHTML = files.map(f => `<div class="file" onclick="openFile('${f.path.replace(/'/g, "\\'")}')">${escapeHtml(f.path)} <span class="small">${f.size}b</span></div>`).join('');
+}
+async function openFile(path) {
+  const data = await api(`/api/workflows/${current}/file?path=${encodeURIComponent(path)}`);
+  document.getElementById('filePath').value = data.path;
+  document.getElementById('editor').value = data.content;
+}
+async function saveFile() {
+  await api(`/api/workflows/${current}/file`, {method:'PUT', body: JSON.stringify({path:filePath.value, content:editor.value})});
+  await loadFiles(); alert('已保存');
+}
+async function uploadFiles() {
+  const input = document.getElementById('upload');
+  for (const file of input.files) {
+    const fd = new FormData(); fd.append('file', file);
+    const res = await fetch(`/api/workflows/${current}/upload`, {method:'POST', body:fd});
+    if (!res.ok) alert(await res.text());
+  }
+  input.value=''; await refreshAll();
+}
+async function runScript() {
+  const res = await api(`/api/workflows/${current}/run-script`, {method:'POST', body: JSON.stringify({path:'code/main.py', args:[], timeout_seconds:120})});
+  alert(`return code: ${res.return_code}\n\n${(res.stdout||'').slice(-1000)}\n${(res.stderr||'').slice(-1000)}`);
+  await refreshAll();
+}
+async function compilePaper() {
+  const res = await api(`/api/workflows/${current}/compile`, {method:'POST'});
+  alert(`return code: ${res.return_code}\ncompiler: ${res.compiler || 'none'}`);
+  await refreshAll();
+}
+function escapeHtml(str='') { return String(str).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+init().catch(e => alert(e.message));
+setInterval(()=> current && refreshAll(), 6000);
+</script>
+</body>
+</html>

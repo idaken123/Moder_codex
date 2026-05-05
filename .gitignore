@@ -1,0 +1,11 @@
+﻿__pycache__/
+*.py[cod]
+.venv/
+.env
+.python_packages/
+pybundle/
+agent_state.sqlite3
+server.pid
+server.out.log
+server.err.log
+workspaces/workspace-*/
